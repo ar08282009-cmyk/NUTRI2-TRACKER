@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101510">
+<title>NUTRI TRACKER</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<style>
+:root{color-scheme:dark;--bg:#0b100d;--panel:#141d17;--panel2:#1b2920;--line:#29392e;--green:#80d69a;--muted:#a5b4a8;--white:#f2f7f3}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#101912,#0b100d 45%);color:var(--white);font:16px system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:760px;margin:auto;padding:20px 16px 100px}.top{display:flex;align-items:center;justify-content:space-between;margin:6px 0 24px}.brand{font-weight:850;letter-spacing:1.5px;font-size:19px}.dot{color:var(--green)}.date{color:var(--muted);font-size:13px}
+h1{font-size:27px;margin:0 0 7px}.sub{color:var(--muted);margin:0 0 20px;font-size:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:17px;margin:14px 0;box-shadow:0 8px 25px #0002}
+.card h2{font-size:17px;margin:0 0 13px}.row{display:flex;gap:10px;align-items:center}.row>*{min-width:0}
+input,textarea,select{width:100%;background:#0d150f;border:1px solid var(--line);border-radius:12px;padding:13px;color:var(--white);font:inherit;outline:none}
+textarea{min-height:84px;resize:vertical}input:focus,textarea:focus{border-color:var(--green)}
+button{border:0;border-radius:12px;padding:12px 15px;background:var(--green);color:#092012;font-weight:750;font-size:14px;cursor:pointer}
+button.secondary{background:var(--panel2);border:1px solid var(--line);color:var(--white)}
+button.danger{background:#422626;color:#ffdada}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.tabs button.active{background:var(--green);color:#092012}
+.hint{font-size:12px;color:var(--muted);line-height:1.45;margin:9px 0 0}
+.meal{padding:13px 0;border-top:1px solid var(--line)}.meal:first-child{border-top:0}.meal-head{display:flex;justify-content:space-between;gap:8px;align-items:center}.meal strong{font-size:15px}.meal small{color:var(--muted)}.meal p{margin:7px 0 0;color:#d5e0d7;white-space:pre-wrap;font-size:14px}
+.pill{display:inline-block;background:#20372a;color:var(--green);padding:5px 9px;border-radius:99px;font-size:11px}
+.result{padding:11px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px}.result:last-child{border:0}
+.result button{padding:8px 11px}.empty{color:var(--muted);text-align:center;padding:18px 5px;font-size:14px}
+.preview{max-width:100%;max-height:180px;border-radius:12px;margin-top:10px;display:none}
+footer{color:var(--muted);font-size:11px;text-align:center;margin-top:24px;line-height:1.5}
+@media(min-width:620px){.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.grid .card{margin:0}}
+.parsed{margin-top:10px;padding:12px;border-radius:12px;background:#0d150f;border:1px solid var(--line)}.parsed-item{padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}.parsed-item:last-child{border:0}.parsed-item small{display:block;color:var(--muted);margin-top:2px}\n</style>
+</head>
+<body>
+<main>
+ <div class="top"><div class="brand">NUTRI <span class="dot">TRACKER</span></div><span class="pill">DARK GREEN</span></div>
+ <h1>Дневник питания</h1><p class="sub" id="today"></p>
+
+ <div class="grid">
+  <section class="card">
+   <h2>Добавить приём пищи</h2>
+   <div class="tabs">
+    <button class="active" id="textTab" type="button">✍️ Текст</button>
+    <button class="secondary" id="photoTab" type="button">📷 Фото</button>
+   </div>
+   <label class="hint" for="mealType">Приём пищи</label>
+   <select id="mealType">
+    <option>Завтрак</option><option>Обед</option><option>Ужин</option><option>Перекус</option>
+   </select>
+   <div id="textPane" style="margin-top:12px">
+    <label class="hint" for="foodText">Что ты съел?</label>
+    <textarea id="foodText" placeholder="Например: 2 яйца, тост и яблоко"></textarea>
+   </div>
+   <div id="photoPane" style="display:none;margin-top:12px">
+    <label class="hint" for="foodPhoto">Выбери фотографию блюда</label>
+    <input id="foodPhoto" type="file" accept="image/*" capture="environment">
+    <img id="preview" class="preview" alt="Предпросмотр фото">
+    <label class="hint" for="photoNote">Что на фотографии? (необязательно)</label>
+    <input id="photoNote" placeholder="Например: рис с курицей">
+    <p class="hint">Фото сохранится в дневнике. Автоматическое распознавание блюда по фото пока не подключено.</p>
+   </div>
+   <button id="addMeal" style="width:100%;margin-top:13px">Добавить в дневник</button>
+  </section>
+
+  <section class="card">
+   <h2>Найти продукт в интернете</h2>
+   <div class="row">
+    <input id="searchInput" placeholder="Название продукта" aria-label="Название продукта">
+    <button id="searchBtn">Найти</button>
+   </div>
+   <div id="searchResults" style="margin-top:8px"></div>
+   <p class="hint">Поиск использует открытую базу Open Food Facts. Состав и данные зависят от карточки продукта.</p>
+  </section>
+ </div>
+
+ <section class="card">
+  <div class="row" style="justify-content:space-between">
+   <h2 style="margin:0">Сегодняшний дневник</h2><span class="pill" id="mealCount">0 записей</span>
+  </div>
+  <div id="diary"><div class="empty">Пока записей нет. Добавь свой первый приём пищи.</div></div><p class="hint">Для текстовых записей приложение выделяет продукты и примерное количество. Это распознавание названий, а не точное определение состава блюда.</p>
+ </section>
+
+ <section class="card">
+  <h2>Небольшая подсказка</h2>
+  <p style="margin:0;color:#d5e0d7;line-height:1.55;font-size:14px">Старайся питаться регулярно и разнообразно: включай в рацион разные группы продуктов и ориентируйся на самочувствие. Это дневник наблюдений, а не система ограничений или оценки еды.</p>
+ </section>
+ <footer>Записи хранятся на этом устройстве. Для онлайн-поиска нужен интернет. Данные Open Food Facts могут быть неполными или неточными.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const today=new Date(); $('today').textContent=today.toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+const KEY='nutri-tracker-meals-v1';
+let meals=[]; try{meals=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){}
+let photoData='';
+function save(){localStorage.setItem(KEY,JSON.stringify(meals));render()}
+
+function parseFoods(text){
+ const aliases=[
+  {re:/яиц|яйца|яйцо/i,name:'Яйца',group:'Белковые продукты'},
+  {re:/творог/i,name:'Творог',group:'Молочные продукты'},
+  {re:/молок/i,name:'Молоко',group:'Молочные продукты'},
+  {re:/куриц|курин/i,name:'Курица',group:'Белковые продукты'},
+  {re:/говядин/i,name:'Говядина',group:'Белковые продукты'},
+  {re:/котлет/i,name:'Котлеты',group:'Белковые продукты'},
+  {re:/рис/i,name:'Рис',group:'Крупы и злаки'},
+  {re:/греч/i,name:'Гречка',group:'Крупы и злаки'},
+  {re:/макарон|паст/i,name:'Макароны',group:'Крупы и злаки'},
+  {re:/хлеб/i,name:'Хлеб',group:'Крупы и злаки'},
+  {re:/банан/i,name:'Банан',group:'Фрукты'},
+  {re:/яблок/i,name:'Яблоко',group:'Фрукты'},
+  {re:/огур/i,name:'Огурец',group:'Овощи'},
+  {re:/помидор|томат/i,name:'Помидор',group:'Овощи'},
+  {re:/картоф/i,name:'Картофель',group:'Овощи и крахмалистые продукты'},
+  {re:/сыр/i,name:'Сыр',group:'Молочные продукты'}
+ ];
+ const parts=text.split(/[,;+]| и /i).map(s=>s.trim()).filter(Boolean);
+ return parts.map(part=>{
+  const found=aliases.find(a=>a.re.test(part));
+  const qty=(part.match(/(\d+(?:[.,]\d+)?)\s*(грамм|гр|г|мл|шт|штук)?/i)||[]);
+  const amount=qty[1]?qty[1].replace(',','.'):null;
+  const unit=qty[2]||((found&&found.name==='Яйца')?'шт':'');
+  const name=found?found.name:part.replace(/^\d+(?:[.,]\d+)?\s*(грамм|гр|г|мл|шт|штук)?\s*/i,'').trim();
+  return {name:name||part,amount,unit,group:found?found.group:'Не определена'};
+ });
+}
+
+function render(){
+ const box=$('diary');$('mealCount').textContent=meals.length+' записей';
+ if(!meals.length){box.innerHTML='<div class="empty">Пока записей нет. Добавь свой первый приём пищи.</div>';return}
+ box.innerHTML='';
+ [...meals].reverse().forEach(m=>{
+  const el=document.createElement('div');el.className='meal';
+  const head=document.createElement('div');head.className='meal-head';
+  const left=document.createElement('div');const strong=document.createElement('strong');strong.textContent=m.type;
+  const small=document.createElement('small');small.textContent=' · '+m.time;left.append(strong,small);
+  const del=document.createElement('button');del.className='danger';del.textContent='Удалить';del.onclick=()=>{meals=meals.filter(x=>x.id!==m.id);save()};
+  head.append(left,del);el.append(head);
+  if(m.text){const p=document.createElement('p');p.textContent=m.text;el.append(p);
+   const parsed=parseFoods(m.text);const wrap=document.createElement('div');wrap.className='parsed';
+   parsed.forEach(item=>{const line=document.createElement('div');line.className='parsed-item';const b=document.createElement('strong');b.textContent=item.name+(item.amount?' · '+item.amount+' '+item.unit:'');const sm=document.createElement('small');sm.textContent=item.group;line.append(b,sm);wrap.append(line)});
+   el.append(wrap);
+  }
+  if(m.photo){const img=document.createElement('img');img.src=m.photo;img.alt='Фото еды';img.style='max-width:100%;max-height:180px;border-radius:12px;margin-top:9px';el.append(img)}
+  box.append(el);
+ });
+}
+$('textTab').onclick=()=>{ $('textTab').className='active';$('photoTab').className='secondary';$('textPane').style.display='block';$('photoPane').style.display='none'};
+$('photoTab').onclick=()=>{ $('photoTab').className='active';$('textTab').className='secondary';$('textPane').style.display='none';$('photoPane').style.display='block'};
+$('foodPhoto').onchange=e=>{
+ const f=e.target.files[0];if(!f)return;
+ if(f.size>3*1024*1024){alert('Выбери фото размером до 3 МБ.');e.target.value='';return}
+ const r=new FileReader();r.onload=()=>{photoData=r.result;$('preview').src=photoData;$('preview').style.display='block'};r.readAsDataURL(f);
+};
+$('addMeal').onclick=()=>{
+ const photoMode=$('photoPane').style.display!=='none';
+ const text=photoMode?$('photoNote').value.trim():$('foodText').value.trim();
+ if(!text&&!photoData){alert('Добавь описание или фотографию.');return}
+ meals.push({id:Date.now(),type:$('mealType').value,text,photo:photoMode?photoData:'',time:new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})});
+ photoData='';$('foodText').value='';$('photoNote').value='';$('foodPhoto').value='';$('preview').style.display='none';save();
+};
+async function search(){
+ const q=$('searchInput').value.trim();if(!q)return;
+ $('searchResults').textContent='Ищем в базе продуктов…';
+ try{
+  const url='https://world.openfoodfacts.org/cgi/search.pl?search_terms='+encodeURIComponent(q)+'&search_simple=1&action=process&json=1&page_size=6';
+  const res=await fetch(url);if(!res.ok)throw new Error('network');const data=await res.json();
+  const products=(data.products||[]).filter(p=>p.product_name);
+  const root=$('searchResults');root.innerHTML='';
+  if(!products.length){root.innerHTML='<div class="empty">Ничего не найдено. Попробуй другое название.</div>';return}
+  products.forEach(p=>{
+   const row=document.createElement('div');row.className='result';
+   const info=document.createElement('div');const name=document.createElement('strong');name.textContent=p.product_name;
+   const brand=document.createElement('div');brand.className='hint';brand.textContent=p.brands||'Бренд не указан';
+   info.append(name,brand);
+   const add=document.createElement('button');add.className='secondary';add.textContent='В дневник';
+   add.onclick=()=>{meals.push({id:Date.now()+Math.random(),type:$('mealType').value,text:p.product_name+(p.brands?' ('+p.brands+')':''),photo:'',time:new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})});save()};
+   row.append(info,add);root.append(row);
+  });
+ }catch(e){$('searchResults').textContent='Не удалось подключиться. Проверь интернет и попробуй ещё раз.'}
+}
+$('searchBtn').onclick=search;$('searchInput').addEventListener('keydown',e=>{if(e.key==='Enter')search()});
+render();
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script>
+</body></html>
